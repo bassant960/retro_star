@@ -1,0 +1,72 @@
+# =============================================================================
+# GINE Value Network Configuration for Retro*
+# =============================================================================
+
+experiment:
+  name: "gine_value_v1"
+  seed: 42
+  output_root: "/kaggle/working/retro_star_experiments"
+
+paths:
+  # Read-only dataset root (change to "./retro_star/dataset" if running locally)
+  dataset_dir: "/kaggle/input/retro-star-data/dataset"
+  one_step_dir: "/kaggle/input/retro-star-data/one_step_model"
+  saved_models_dir: "/kaggle/input/retro-star-data/saved_models"
+
+  # Raw route files & building blocks
+  starting_molecules: "origin_dict.csv"
+  train_routes: "routes_train.pkl"
+  val_routes: "routes_val.pkl"
+  test_routes: "routes_possible_test_hard.pkl"
+
+  # Pretrained one-step model files (untouched)
+  mlp_templates: "template_rules_1.dat"
+  mlp_model_dump: "saved_rollout_state_1_2048.ckpt"
+
+  # Pretrained Morgan baseline checkpoint
+  morgan_checkpoint: "best_epoch_final_4.pt"
+
+  # Processed GINE graph datasets output directory
+  processed_dir: "/kaggle/working/retro_star_experiments/processed_gine"
+
+preprocessing:
+  expansion_topk: 50
+  max_reactants: 5
+  reaction_cost_clip: 10.0
+  num_workers: 4
+  # Optional: limit routes during quick smoke tests (-1 = use all routes)
+  max_train_routes: -1
+  max_val_routes: -1
+
+model:
+  node_in_dim: 44          # Must match graph_utils.ATOM_FEAT_DIM
+  edge_in_dim: 12          # Must match graph_utils.BOND_FEAT_DIM
+  hidden_dim: 128          # Matches original ValueMLP latent_dim=128
+  num_layers: 4            # Number of GINE message-passing layers
+  dropout: 0.1             # Matches original ValueMLP dropout_rate=0.1
+  pooling: "sum_mean"      # Options: "sum", "mean", "sum_mean"
+  eps_trainable: true      # Learnable epsilon in GINE aggregation
+  residual: true           # Residual connections between GINE layers
+
+training:
+  batch_size: 128
+  epochs: 50
+  lr: 0.001
+  weight_decay: 0.00001
+  grad_clip: 5.0
+  margin: 4.0              # Original Retro* hinge margin
+  hinge_power: 2           # 2 = squared hinge loss (original Retro* trainer), 1 = linear hinge
+  neg_weight: 1.0          # Weight on negative reaction hinge loss
+  scheduler:
+    type: "reduce_on_plateau"
+    factor: 0.5
+    patience: 4
+    min_lr: 0.00001
+  save_every_epochs: 5
+  num_workers: 2
+
+evaluation:
+  gpu: 0
+  iterations: 500
+  expansion_topk: 50
+  fp_dim: 2048
